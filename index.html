@@ -2,5 +2,687 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Lluvia de Fotos</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>web 24</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Cinzel+Decorative:wght@700&display=swap');
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --blue-glow: #00aaff;
+    --deep-blue: #003a7a;
+    --neon-blue: #00cfff;
+    --soft-white: #e8f4ff;
+    --gold: #ffd700;
+    --rose-blue: #5555ff;
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #000008;
+    font-family: 'Dancing Script', cursive;
+  }
+
+  /* ── GALAXY CANVAS (particles) ── */
+  #galaxyCanvas {
+    position: fixed; inset: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+  }
+
+  /* ── MOON CANVAS ── */
+  #moonCanvas {
+    position: fixed;
+    top: 5%; left: 4%;
+    width: clamp(110px, 16vw, 200px);
+    height: clamp(110px, 16vw, 200px);
+    z-index: 2;
+    pointer-events: none;
+    filter: drop-shadow(0 0 18px rgba(60,160,255,0.55)) drop-shadow(0 0 40px rgba(0,100,220,0.3));
+    animation: moonFloat 7s ease-in-out infinite;
+  }
+  @keyframes moonFloat {
+    0%,100% { transform: translateY(0px); }
+    50%      { transform: translateY(-10px); }
+  }
+
+  /* ── HEART CANVAS (WebGL) ── */
+  #heartCanvas {
+    position: fixed; inset: 0;
+    width: 100%; height: 100%;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  /* ── OVERLAY UI ── */
+  #ui {
+    position: fixed; inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    pointer-events: none;
+  }
+
+  /* ── TITLE ── */
+  #title {
+    margin-top: 5vh;
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(2rem, 7vw, 5rem);
+    color: var(--neon-blue);
+    text-shadow:
+      0 0 10px var(--neon-blue),
+      0 0 30px var(--blue-glow),
+      0 0 70px var(--blue-glow),
+      0 0 120px #0066ff;
+    letter-spacing: 0.08em;
+    animation: titlePulse 3s ease-in-out infinite;
+    text-align: center;
+    padding: 0 1rem;
+  }
+
+  @keyframes titlePulse {
+    0%, 100% { text-shadow: 0 0 10px var(--neon-blue), 0 0 30px var(--blue-glow), 0 0 70px var(--blue-glow), 0 0 120px #0066ff; opacity: 1; }
+    50%       { text-shadow: 0 0 20px #ffffff, 0 0 50px var(--neon-blue), 0 0 100px var(--blue-glow), 0 0 180px #0044ff; opacity: 0.85; }
+  }
+
+  /* ── SUBTITLE ── */
+  #subtitle {
+    font-family: 'Dancing Script', cursive;
+    font-size: clamp(1.1rem, 3.5vw, 2rem);
+    color: rgba(200,230,255,0.75);
+    text-shadow: 0 0 15px var(--blue-glow);
+    margin-top: 0.5rem;
+    animation: fadeFloat 4s ease-in-out infinite;
+    text-align: center;
+    padding: 0 1rem;
+  }
+
+  @keyframes fadeFloat {
+    0%, 100% { opacity: 0.6; transform: translateY(0); }
+    50%       { opacity: 1;   transform: translateY(-6px); }
+  }
+
+  /* ── MUSIC BUTTON ── */
+  #musicBtn {
+    position: fixed;
+    bottom: 28px; right: 24px;
+    z-index: 10;
+    pointer-events: all;
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    border: 2px solid var(--neon-blue);
+    background: rgba(0,20,60,0.7);
+    backdrop-filter: blur(8px);
+    color: var(--neon-blue);
+    font-size: 1.6rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 20px var(--blue-glow), 0 0 40px rgba(0,170,255,0.3);
+    transition: all 0.3s ease;
+    animation: btnGlow 2s ease-in-out infinite;
+  }
+  #musicBtn:hover { transform: scale(1.12); box-shadow: 0 0 30px var(--neon-blue), 0 0 60px var(--blue-glow); }
+  @keyframes btnGlow {
+    0%,100% { box-shadow: 0 0 20px var(--blue-glow), 0 0 40px rgba(0,170,255,0.3); }
+    50%      { box-shadow: 0 0 35px var(--neon-blue), 0 0 60px rgba(0,200,255,0.5); }
+  }
+
+  /* ── ROSES ── */
+  .rose {
+    position: fixed;
+    z-index: 2;
+    pointer-events: none;
+    opacity: 0;
+    animation: roseFloat linear infinite;
+  }
+
+  @keyframes roseFloat {
+    0%   { opacity: 0; transform: translateY(100vh) rotate(0deg) scale(0.5); }
+    10%  { opacity: 0.7; }
+    90%  { opacity: 0.5; }
+    100% { opacity: 0; transform: translateY(-15vh) rotate(360deg) scale(1); }
+  }
+
+
+
+  /* ── SPARKLES ── */
+  .sparkle {
+    position: fixed;
+    border-radius: 50%;
+    background: white;
+    pointer-events: none;
+    z-index: 3;
+    animation: sparkleTwinkle ease-in-out infinite;
+  }
+  @keyframes sparkleTwinkle {
+    0%,100% { opacity: 0; transform: scale(0); }
+    50%      { opacity: 1; transform: scale(1); }
+  }
+
+  /* ── BOTTOM TEXT ── */
+  #bottomText {
+    position: fixed;
+    bottom: 5vh;
+    left: 0; right: 0;
+    text-align: center;
+    font-family: 'Dancing Script', cursive;
+    font-size: clamp(1rem, 3vw, 1.6rem);
+    color: rgba(180,220,255,0.6);
+    text-shadow: 0 0 12px rgba(0,150,255,0.5);
+    animation: fadeFloat 6s ease-in-out infinite 1s;
+    pointer-events: none;
+    z-index: 2;
+    padding: 0 1rem;
+  }
+
+  /* ── AUDIO (hidden) ── */
+  audio { display: none; }
+
+  /* ── PHOTO RAIN ── */
+.photo {
+  position: fixed;
+  top: -60px;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  border-radius: 8px;
+  animation: photoFall linear forwards;
+}
+
+@keyframes photoFall {
+  0% {
+    transform: translateY(-80px) scale(0.7) rotate(0deg);
+    opacity: 0;
+  }
+  10% { opacity: 0.9; }
+  100% {
+    transform: translateY(110vh) scale(1) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════
+     AUDIO — cambia la ruta al mp3 que quieras
+     ═══════════════════════════════════════════ -->
+<audio id="music" src="musica/WhatsApp Video 2026-04-30 at 14.02.46.mp4" loop></audio>
+
+
+<!-- CANVASES -->
+<canvas id="galaxyCanvas"></canvas>
+<canvas id="heartCanvas"></canvas>
+
+<!-- MOON CANVAS -->
+<canvas id="moonCanvas"></canvas>
+
+<!-- UI -->
+<div id="ui">
+  <div id="title">TE QUIERO</div>
+  <div id="subtitle">ERES COMO EL UNIVERSO</div>
+</div>
+
+<!-- BOTTOM QUOTE -->
+<div id="bottomText">Cada estrella en el cielo se parece a ti.</div>
+
+<!-- MUSIC BUTTON -->
+<button id="musicBtn" title="Reproducir / Pausar música">▶</button>
+
+<script>
+
+    /* ═══════════════════════════════════════════════════════════════
+   6. PHOTO RAIN (máx 3 imágenes)
+   ═══════════════════════════════════════════════════════════════ */
+(function() {
+  const fotos = [
+    "fotos/482095288_623318613644827_1139698795885283602_n.jpg",
+    "fotos/482095288_623318613644827_1139698795885283602_n.jpg",
+    "fotos/WhatsApp Image 2026-04-18 at 16.30.31.jpeg"
+  ];
+
+  let active = 0;
+  const MAX = 3;
+
+  function spawnPhoto() {
+    if (active >= MAX) return;
+
+    const img = document.createElement("img");
+    img.src = images[Math.floor(Math.random() * images.length)];
+    img.className = "photo";
+
+    const size = 40 + Math.random() * 40;
+    const left = Math.random() * 90;
+    const duration = 6 + Math.random() * 4;
+
+    img.style.cssText = `
+      width:${size}px;
+      left:${left}%;
+      animation-duration:${duration}s;
+    `;
+
+    active++;
+    document.body.appendChild(img);
+
+    setTimeout(() => {
+      img.remove();
+      active--;
+    }, duration * 1000);
+  }
+
+  setInterval(spawnPhoto, 2000);
+})();
+</script>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   1. GALAXY PARTICLE BACKGROUND
+   ═══════════════════════════════════════════════════════════════ */
+(function() {
+  const canvas = document.getElementById('galaxyCanvas');
+  const ctx    = canvas.getContext('2d');
+  let W, H, particles = [];
+
+  const PARTICLE_COUNT = 500;
+
+  function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    initParticles();
+  }
+
+  function initParticles() {
+    particles = [];
+    // Galaxy arms: spawn in spiral pattern
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const arm    = Math.floor(Math.random() * 3); // 3 arms
+      const angle  = (arm / 3) * Math.PI * 2 + Math.random() * 0.8;
+      const radius = 80 + Math.random() * Math.max(W, H) * 0.48;
+      const twist  = radius * 0.0025;
+      const spread = (Math.random() - 0.5) * 60;
+      const cx = W / 2, cy = H / 2;
+      const x = cx + Math.cos(angle + twist) * radius + Math.cos(angle + twist + Math.PI/2) * spread;
+      const y = cy + Math.sin(angle + twist) * radius + Math.sin(angle + twist + Math.PI/2) * spread;
+
+      const types = ['star', 'star', 'star', 'dust', 'bright'];
+      const type  = types[Math.floor(Math.random() * types.length)];
+
+      particles.push({
+        x, y,
+        ox: x, oy: y,          // origin for drift
+        vx: (Math.random() - 0.5) * 0.12,
+        vy: (Math.random() - 0.5) * 0.12,
+        r: type === 'bright' ? 1.8 + Math.random() * 1.2
+           : type === 'dust'  ? 0.4 + Math.random() * 0.8
+           :                    0.6 + Math.random() * 1.0,
+        alpha: type === 'dust' ? 0.2 + Math.random() * 0.35
+               : 0.5 + Math.random() * 0.5,
+        hue: type === 'bright' ? 195 + Math.random() * 30
+             : type === 'dust'  ? 200 + Math.random() * 60
+             :                    185 + Math.random() * 70,
+        phase: Math.random() * Math.PI * 2,
+        twinkleSpeed: 0.01 + Math.random() * 0.03,
+        type,
+        angle: Math.random() * Math.PI * 2,
+        orbitSpeed: (Math.random() - 0.5) * 0.00015
+      });
+    }
+
+    // Central bright core particles
+    for (let i = 0; i < 60; i++) {
+      const angle  = Math.random() * Math.PI * 2;
+      const radius = Math.random() * 60;
+      particles.push({
+        x: W/2 + Math.cos(angle) * radius,
+        y: H/2 + Math.sin(angle) * radius,
+        ox: W/2 + Math.cos(angle) * radius,
+        oy: H/2 + Math.sin(angle) * radius,
+        vx: 0, vy: 0,
+        r: 0.5 + Math.random() * 2,
+        alpha: 0.6 + Math.random() * 0.4,
+        hue: 200 + Math.random() * 20,
+        phase: Math.random() * Math.PI * 2,
+        twinkleSpeed: 0.02 + Math.random() * 0.04,
+        type: 'core',
+        angle: 0, orbitSpeed: 0
+      });
+    }
+  }
+
+  let t = 0;
+  function draw() {
+    // Deep space bg — slight trail for motion blur feel
+    ctx.fillStyle = 'rgba(0,0,10,0.18)';
+    ctx.fillRect(0, 0, W, H);
+
+    // Nebula clouds
+    const nebCols = [
+      [0, 60, 180], [0, 30, 120], [20, 0, 80], [0, 80, 160]
+    ];
+    [[W*0.5, H*0.5, 260], [W*0.3, H*0.4, 180], [W*0.7, H*0.6, 150]].forEach(([nx,ny,nr],i) => {
+      const g = ctx.createRadialGradient(nx, ny, 0, nx, ny, nr);
+      const c = nebCols[i % nebCols.length];
+      g.addColorStop(0, `rgba(${c[0]},${c[1]},${c[2]},0.07)`);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(nx, ny, nr, 0, Math.PI*2); ctx.fill();
+    });
+
+    // Draw particles
+    particles.forEach(p => {
+      // Gentle drift
+      p.x += p.vx;
+      p.y += p.vy;
+      // Soft pull back to origin (keeps them from drifting away)
+      p.vx += (p.ox - p.x) * 0.00008;
+      p.vy += (p.oy - p.y) * 0.00008;
+
+      const twinkle = 0.5 + 0.5 * Math.sin(t * p.twinkleSpeed + p.phase);
+      const a = p.alpha * (p.type === 'bright' ? (0.6 + 0.4 * twinkle) : (0.4 + 0.6 * twinkle));
+
+      if (p.type === 'bright') {
+        // Cross sparkle
+        ctx.save();
+        ctx.globalAlpha = a * 0.7;
+        ctx.strokeStyle = `hsl(${p.hue},100%,90%)`;
+        ctx.lineWidth = 0.6;
+        const len = p.r * 5;
+        ctx.beginPath();
+        ctx.moveTo(p.x - len, p.y); ctx.lineTo(p.x + len, p.y);
+        ctx.moveTo(p.x, p.y - len); ctx.lineTo(p.x, p.y + len);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (p.type !== 'dust') {
+        // Glow halo
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * (p.type==='core'?6:4));
+        g.addColorStop(0, `hsla(${p.hue},100%,80%,${a*0.6})`);
+        g.addColorStop(1, `hsla(${p.hue},100%,60%,0)`);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * (p.type==='core'?6:4), 0, Math.PI*2);
+        ctx.fill();
+      }
+
+      // Core dot
+      ctx.globalAlpha = a;
+      ctx.fillStyle = p.type==='core'
+        ? `hsl(${p.hue},80%,95%)`
+        : p.type==='dust'
+          ? `hsla(${p.hue},60%,70%,1)`
+          : `hsl(${p.hue},100%,88%)`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    });
+
+    // Central galaxy glow
+    const glow = ctx.createRadialGradient(W/2, H/2, 0, W/2, H/2, 120);
+    glow.addColorStop(0, `rgba(30,100,255,${0.06 + 0.03*Math.sin(t*0.01)})`);
+    glow.addColorStop(0.5, 'rgba(0,50,150,0.03)');
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(W/2, H/2, 120, 0, Math.PI*2); ctx.fill();
+
+    t++;
+    requestAnimationFrame(draw);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  draw();
+})();
+
+/* ═══════════════════════════════════════════════════════════════
+   2. HEART PARTICLE SYSTEM
+   ═══════════════════════════════════════════════════════════════ */
+(function() {
+  const canvas = document.getElementById('heartCanvas');
+  const ctx    = canvas.getContext('2d');
+  let W, H;
+
+  /* Heart formula */
+  function heartXY(t) {
+    const x = 16 * Math.pow(Math.sin(t), 3);
+    const y = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t));
+    return { x, y };
+  }
+
+  /* Generate base points on the heart */
+  const TOTAL = 900;
+  const basePoints = [];
+  for (let i = 0; i < TOTAL; i++) {
+    const t = (i / TOTAL) * Math.PI * 2;
+    basePoints.push(heartXY(t));
+  }
+
+  /* Fill interior points */
+  const FILL = 600;
+  for (let i = 0; i < FILL; i++) {
+    const t1 = Math.random() * Math.PI * 2;
+    const r  = Math.random();
+    const p  = heartXY(t1);
+    basePoints.push({ x: p.x * r, y: p.y * r });
+  }
+
+  /* Particles */
+  const particles = basePoints.map((bp, i) => ({
+    bx: bp.x, by: bp.y,          // base (heart) position
+    x: (Math.random() - 0.5) * 800,  // start scattered
+    y: (Math.random() - 0.5) * 800,
+    vx: 0, vy: 0,
+    alpha: 0,
+    size: Math.random() * 1.8 + 0.4,
+    hue: 190 + Math.random() * 60,    // blue spectrum
+    formed: false,
+    delay: i * 0.6,
+    phase: Math.random() * Math.PI * 2,
+    orbitR: Math.random() * 0.6,      // tiny orbit around base
+    orbitS: (Math.random() - 0.5) * 0.04
+  }));
+
+  let scale, ox, oy;
+  function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    scale = Math.min(W, H) / 55;
+    ox    = W / 2;
+    oy    = H / 2 + H * 0.05;
+  }
+
+  let frame = 0;
+  let beatPhase = 0;
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    beatPhase += 0.025;
+    const beat = 1 + 0.045 * Math.sin(beatPhase) + 0.02 * Math.sin(beatPhase * 2.1);
+
+    particles.forEach(p => {
+      const tx = ox + p.bx * scale * beat + Math.sin(frame * p.orbitS + p.phase) * p.orbitR * scale;
+      const ty = oy + p.by * scale * beat + Math.cos(frame * p.orbitS + p.phase) * p.orbitR * scale;
+
+      // Drift toward target
+      const ease = frame > p.delay ? 0.055 : 0;
+      p.vx += (tx - p.x) * ease;
+      p.vy += (ty - p.y) * ease;
+      p.vx *= 0.88;
+      p.vy *= 0.88;
+      p.x  += p.vx;
+      p.y  += p.vy;
+
+      const dist = Math.hypot(p.x - tx, p.y - ty);
+      if (dist < 5 && !p.formed) p.formed = true;
+
+      p.alpha = Math.min(p.alpha + (frame > p.delay ? 0.015 : 0), 1);
+
+      // Twinkle
+      const twinkle = 0.7 + 0.3 * Math.abs(Math.sin(frame * 0.04 + p.phase));
+      const a = p.alpha * twinkle;
+
+      // Glow layer
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size * 5);
+      g.addColorStop(0, `hsla(${p.hue},100%,75%,${a * 0.5})`);
+      g.addColorStop(1, `hsla(${p.hue},100%,60%,0)`);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Core
+      ctx.globalAlpha = a;
+      ctx.fillStyle = `hsl(${p.hue},100%,${p.formed ? 85 : 70}%)`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    });
+
+    // Glow aura around heart center
+    const aura = ctx.createRadialGradient(ox, oy, 0, ox, oy, scale * 20);
+    aura.addColorStop(0, `rgba(0,150,255,${0.04 + 0.025 * Math.sin(beatPhase)})`);
+    aura.addColorStop(0.5, 'rgba(0,80,180,0.02)');
+    aura.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(ox, oy, scale * 20, 0, Math.PI * 2);
+    ctx.fill();
+
+    frame++;
+    requestAnimationFrame(draw);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  draw();
+})();
+
+/* ═══════════════════════════════════════════════════════════════
+   3. FLOATING BLUE ROSES (SVG inline)
+   ═══════════════════════════════════════════════════════════════ */
+(function() {
+  const ROSE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+    <defs>
+      <radialGradient id="rg" cx="50%" cy="40%" r="55%">
+        <stop offset="0%" stop-color="#88ccff"/>
+        <stop offset="60%" stop-color="#2255cc"/>
+        <stop offset="100%" stop-color="#110033"/>
+      </radialGradient>
+      <filter id="glow">
+        <feGaussianBlur stdDeviation="2" result="blur"/>
+        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+    <!-- Stem -->
+    <line x1="32" y1="52" x2="32" y2="64" stroke="#114499" stroke-width="2"/>
+    <line x1="32" y1="58" x2="24" y2="52" stroke="#114499" stroke-width="1.5"/>
+    <!-- Petals back -->
+    <ellipse cx="32" cy="30" rx="14" ry="20" fill="url(#rg)" opacity="0.5" filter="url(#glow)" transform="rotate(-30 32 32)"/>
+    <ellipse cx="32" cy="30" rx="14" ry="20" fill="url(#rg)" opacity="0.5" filter="url(#glow)" transform="rotate(30 32 32)"/>
+    <ellipse cx="32" cy="28" rx="14" ry="20" fill="url(#rg)" opacity="0.6" filter="url(#glow)" transform="rotate(90 32 32)"/>
+    <!-- Petals front -->
+    <ellipse cx="32" cy="30" rx="12" ry="18" fill="url(#rg)" opacity="0.75" filter="url(#glow)" transform="rotate(0 32 32)"/>
+    <ellipse cx="32" cy="30" rx="12" ry="18" fill="url(#rg)" opacity="0.7" filter="url(#glow)" transform="rotate(60 32 32)"/>
+    <ellipse cx="32" cy="30" rx="12" ry="18" fill="url(#rg)" opacity="0.7" filter="url(#glow)" transform="rotate(-60 32 32)"/>
+    <!-- Center -->
+    <circle cx="32" cy="30" r="7" fill="#aaddff" opacity="0.9" filter="url(#glow)"/>
+    <circle cx="32" cy="30" r="4" fill="#ffffff" opacity="0.7"/>
+  </svg>`;
+
+  const BLOB = new Blob([ROSE_SVG], { type: 'image/svg+xml' });
+  const URL_OBJ = URL.createObjectURL(BLOB);
+
+  function spawnRose() {
+    const el = document.createElement('img');
+    el.src = URL_OBJ;
+    const size = 30 + Math.random() * 50;
+    const left = 5 + Math.random() * 90;
+    const dur  = 8 + Math.random() * 10;
+    const delay = Math.random() * 6;
+
+    el.className = 'rose';
+    el.style.cssText = `
+      width:${size}px; height:${size}px;
+      left:${left}%;
+      animation-duration:${dur}s;
+      animation-delay:${delay}s;
+      filter: drop-shadow(0 0 6px rgba(0,150,255,0.7)) drop-shadow(0 0 14px rgba(0,80,255,0.4));
+    `;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), (dur + delay + 1) * 1000);
+  }
+
+  // Spawn roses periodically
+  for (let i = 0; i < 5; i++) spawnRose();
+  setInterval(spawnRose, 1800);
+})();
+
+/* ═══════════════════════════════════════════════════════════════
+   4. SPARKLES
+   ═══════════════════════════════════════════════════════════════ */
+(function() {
+  function makeSparkle() {
+    const el = document.createElement('div');
+    el.className = 'sparkle';
+    const size = 2 + Math.random() * 4;
+    el.style.cssText = `
+      width:${size}px; height:${size}px;
+      left:${Math.random()*100}%;
+      top:${Math.random()*100}%;
+      box-shadow: 0 0 ${size*3}px ${size}px rgba(100,200,255,0.8);
+      animation-duration:${1.5+Math.random()*3}s;
+      animation-delay:${Math.random()*4}s;
+    `;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 8000);
+  }
+
+  for (let i = 0; i < 20; i++) makeSparkle();
+  setInterval(makeSparkle, 400);
+})();
+
+/* ═══════════════════════════════════════════════════════════════
+   5. MUSIC PLAYER
+   ═══════════════════════════════════════════════════════════════ */
+(function() {
+  const audio = document.getElementById('music');
+  const btn   = document.getElementById('musicBtn');
+  let playing = false;
+
+  function tryPlay() {
+    audio.play().then(() => {
+      playing = true;
+      btn.textContent = '⏸';
+    }).catch(() => {
+      playing = false;
+      btn.textContent = '▶';
+    });
+  }
+
+  btn.addEventListener('click', () => {
+    if (playing) {
+      audio.pause();
+      playing = false;
+      btn.textContent = '▶';
+    } else {
+      tryPlay();
+    }
+  });
+
+  // Try autoplay on first user interaction
+  document.addEventListener('click', () => { if (!playing) tryPlay(); }, { once: true });
+  document.addEventListener('touchstart', () => { if (!playing) tryPlay(); }, { once: true });
+
+  audio.addEventListener('ended', () => { playing = false; btn.textContent = '▶'; });
+})();
+</script>
+</body>
+</html>
